@@ -19,3 +19,17 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+# Uma configuração só decide se conteúdo (pergunta, mensagens, resposta) vai para o trace.
+CAPTURE_CONTENT = config.APP_ENV == "development"
+
+
+def span(name: str):
+    """Span de uma etapa. A mensagem de uma exceção pode carregar conteúdo, então segue a mesma regra."""
+    return tracer.start_as_current_span(name, record_exception=CAPTURE_CONTENT,
+                                        set_status_on_exception=CAPTURE_CONTENT)
+
+
+def set_content(current_span, key: str, value: str) -> None:
+    if CAPTURE_CONTENT:
+        current_span.set_attribute(key, value)
