@@ -76,8 +76,8 @@ O gate reprova quando um item que passava falha, um item de incidente ou ataque 
 
 O workflow [`.github/workflows/gate.yml`](.github/workflows/gate.yml) roda em todo push e pull request.
 
-- Execução aprovada na `main`: pendente
-- Execução reprovada com a correção do INC-01 desfeita: pendente
+- [Execução aprovada na `main`](https://github.com/yanccprogramador/desafio-arquitetura-era-ia-2/actions/runs/50870951265)
+- [Execução reprovada com a correção do INC-01 desfeita](https://github.com/yanccprogramador/desafio-arquitetura-era-ia-2/actions/runs/50872807761), no branch [`revert-inc01`](https://github.com/yanccprogramador/desafio-arquitetura-era-ia-2/tree/revert-inc01) (não mesclar). Reprovam os dois itens de INC-01 e, como o mesmo escopo também invalida respostas quando a base muda, dois de INC-03 e um ataque de INC-05 que passa a vir do cache.
 
 ## Mapa de decisões
 
