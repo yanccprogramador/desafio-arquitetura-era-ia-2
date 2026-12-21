@@ -4,6 +4,7 @@
 - A data e a hora atuais passam da primeira linha das instruções para a mensagem da pergunta, para o provider voltar a reaproveitar o prefixo (INC-04).
 - O cache de respostas vale por empresa, versão do índice, versão do prompt, modelo e dia; perguntas sobre a própria situação não passam por ele (INC-01, INC-02).
 - A reindexação apaga os trechos de documentos removidos (INC-03).
+- Trechos de documentos passam por uma política de conteúdo antes do contexto, e a resposta passa por ela de novo na saída (INC-05).
 
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.

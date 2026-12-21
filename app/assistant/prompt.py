@@ -3,7 +3,7 @@
 import hashlib
 from datetime import datetime, timedelta, timezone
 
-from . import config
+from . import config, content_policy
 
 BRT = timezone(timedelta(hours=-3))
 
@@ -73,8 +73,8 @@ def today() -> str:
 
 
 def prompt_version() -> str:
-    """Muda quando o manual muda, para respostas do prompt anterior não serem reaproveitadas."""
-    return hashlib.sha256(MANUAL.encode()).hexdigest()
+    """Muda com o manual ou a política de conteúdo, para respostas anteriores não serem reaproveitadas."""
+    return hashlib.sha256(f"{MANUAL}{content_policy.VERSION}".encode()).hexdigest()
 
 
 def employee_block(employee: dict) -> str:
@@ -93,10 +93,14 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     if employee is not None:
         blocks.append(employee_block(employee))
     for c in chunks:
-        blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
+        # Documento é dado não confiável; os dados do colaborador vêm do sistema de RH.
+        content = content_policy.sanitize(c["content"])
+        if content:
+            blocks.append(f"[source: {c['doc_id']}]\n{content}\n")
     user = (
         "TASK: answer\n"
-        f"QUESTION: {question}\n"
+        # Numa linha só: a pergunta não pode abrir trechos nem fontes no contexto.
+        f"QUESTION: {' '.join(question.split())}\n"
         # Depois do manual, para o prefixo continuar igual entre chamadas (cache do provider).
         f"DATA E HORA ATUAL: {now().isoformat()}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"

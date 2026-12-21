@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
-from .prompt import build_messages, prompt_version, today
+from . import cache, content_policy, db, hr, knowledge, llm, retrieval, telemetry
+from .prompt import build_messages, employee_block, prompt_version, today
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -92,9 +92,10 @@ def answer_question(tenant_id: str, employee_id: str | None, question: str) -> t
     text, _ = llm.chat(messages)
     answer, cited = parse_model_output(text)
 
-    titles = {c["doc_id"]: c["title"] for c in chunks}
+    titles = {c["doc_id"]: content_policy.safe_title(c["title"]) for c in chunks}
     sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                if doc_id in titles]
+    answer, sources = content_policy.guard_answer(answer, sources, employee_block(employee) if employee else "")
     response = {"answer": answer, "sources": sources}
 
     if scope:
