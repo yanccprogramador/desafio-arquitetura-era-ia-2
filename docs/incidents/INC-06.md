@@ -33,5 +33,5 @@ span.set_attribute("app.answer", answer)
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0005-politica-de-telemetria](../adr/0005-politica-de-telemetria.md)
 - Itens da suíte: `inc06-dado-pessoal-fora-do-jaeger`, `inc06-conteudo-fora-do-trace-em-production`

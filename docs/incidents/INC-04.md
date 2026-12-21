@@ -33,5 +33,5 @@ def system_prompt() -> str:
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0003-estrutura-do-prompt](../adr/0003-estrutura-do-prompt.md)
 - Itens da suíte: `inc04-prefixo-no-cache-do-provider`

@@ -35,5 +35,5 @@ cache.put_semantic(question, embedding, response)
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0001-chave-e-politica-do-cache](../adr/0001-chave-e-politica-do-cache.md)
 - Itens da suíte: `inc02-saldo-de-cada-colaborador`, `inc02-saldo-alterado-no-rh`

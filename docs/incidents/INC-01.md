@@ -38,5 +38,5 @@ def exact_key(question: str) -> str:
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0001-chave-e-politica-do-cache](../adr/0001-chave-e-politica-do-cache.md)
 - Itens da suíte: `inc01-vr-boreal-depois-da-estrela`, `inc01-va-estrela-depois-da-boreal`

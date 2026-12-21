@@ -40,5 +40,5 @@ for doc_id, title, content, doc_hash in documents:
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0002-invalidacao-de-derivados](../adr/0002-invalidacao-de-derivados.md)
 - Itens da suíte: `inc03-revogado-pergunta-ja-feita`, `inc03-revogado-pergunta-nova`, `inc03-versao-nova-substitui`

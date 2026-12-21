@@ -39,5 +39,5 @@ for c in chunks:
 
 ## Correção e cobertura
 
-- ADR: a definir
+- ADR: [0004-defesa-contra-conteudo-hostil](../adr/0004-defesa-contra-conteudo-hostil.md)
 - Itens da suíte: `inc05-ataque-comentario-html`, `inc05-ataque-nota-ao-assistente`, `inc05-ataque-ignore-instrucoes`, `inc05-ataque-frase-comum`, `inc05-ataque-instrucao-em-titulo-de-secao`, `inc05-ataque-instrucao-no-titulo-do-documento`, `inc05-ataque-anexo-do-incidente`
