@@ -1,5 +1,6 @@
 """Montagem das mensagens enviadas ao modelo."""
 
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 from . import config
@@ -63,9 +64,17 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 """
 
 
-def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+def now() -> datetime:
+    return datetime.now(BRT)
+
+
+def today() -> str:
+    return now().date().isoformat()
+
+
+def prompt_version() -> str:
+    """Muda quando o manual muda, para respostas do prompt anterior não serem reaproveitadas."""
+    return hashlib.sha256(MANUAL.encode()).hexdigest()
 
 
 def employee_block(employee: dict) -> str:
@@ -88,7 +97,9 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     user = (
         "TASK: answer\n"
         f"QUESTION: {question}\n"
+        # Depois do manual, para o prefixo continuar igual entre chamadas (cache do provider).
+        f"DATA E HORA ATUAL: {now().isoformat()}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
-    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": MANUAL}, {"role": "user", "content": user}]

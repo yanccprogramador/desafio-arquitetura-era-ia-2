@@ -1,6 +1,7 @@
 """Base de conhecimento de cada empresa: documentos publicados pelo RH, chunking e indexação."""
 
 import hashlib
+import json
 import logging
 from pathlib import Path
 
@@ -75,31 +76,48 @@ def list_documents(tenant_id: str) -> list[dict]:
     return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
 
 
+def index_revision(tenant_id: str) -> str:
+    """Identifica o conteúdo indexado da empresa; muda quando um documento entra, muda ou sai."""
+    with db.connect() as conn:
+        rows = conn.execute("SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s "
+                            "ORDER BY doc_id, doc_hash", (tenant_id,)).fetchall()
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
 def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+    """Deixa o índice igual aos documentos da empresa, numa única transação.
+
+    Documentos sem mudança são pulados; trechos de documentos removidos são apagados.
+    """
     with db.connect() as conn:
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
-    summary = {"indexed": [], "unchanged": []}
+    summary = {"indexed": [], "unchanged": [], "removed": sorted(set(indexed) - {d[0] for d in documents})}
+    changed = []
     for doc_id, title, content, doc_hash in documents:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue
         pieces = chunk(title, content)
-        vectors = llm.embed(pieces) if pieces else []
-        with db.connect() as conn:
+        # Os embeddings são gerados antes: a transação não espera o provider.
+        changed.append((doc_id, title, doc_hash, pieces, llm.embed(pieces) if pieces else []))
+        summary["indexed"].append(doc_id)
+
+    with db.connect() as conn, conn.transaction():
+        for doc_id in [*summary["removed"], *summary["indexed"]]:
             conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
+        for doc_id, title, doc_hash, pieces, vectors in changed:
             for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
                 conn.execute(
                     "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
                     (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
                 )
-        summary["indexed"].append(doc_id)
-    log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
+    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s", tenant_id, summary["indexed"],
+             summary["unchanged"], summary["removed"])
     return summary
 
 

@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Header, HTTPException
 
 from . import cache, db, hr, knowledge, llm, retrieval, telemetry
-from .prompt import build_messages
+from .prompt import build_messages, prompt_version, today
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -64,23 +64,28 @@ def ask(body: AskRequest,
 
 
 def answer_question(tenant_id: str, employee_id: str | None, question: str) -> tuple[dict, str]:
+    # A resposta sobre a situação de alguém vale só para essa pessoa, neste instante: não passa pelo cache.
+    personal = hr.is_personal(question)
+    scope = None if personal else cache.scope_key(tenant_id, knowledge.index_revision(tenant_id),
+                                                  prompt_version(), today())
     with telemetry.span("cache.lookup") as lookup:
-        cached = cache.get_exact(question)
-        if cached is not None:
-            lookup.set_attribute("app.cache.hit", "exact")
-            return cached, "exact_cache"
+        if scope:
+            cached = cache.get_exact(scope, question)
+            if cached is not None:
+                lookup.set_attribute("app.cache.hit", "exact")
+                return cached, "exact_cache"
 
         embedding = llm.embed([question])[0]
-        semantic = cache.get_semantic(embedding)
+        semantic = cache.get_semantic(scope, embedding) if scope else None
         if semantic is not None:
             response, similarity = semantic
             lookup.set_attribute("app.cache.hit", "semantic")
             lookup.set_attribute("app.semantic_similarity", similarity)
             return response, "semantic_cache"
-        lookup.set_attribute("app.cache.hit", "none")
+        lookup.set_attribute("app.cache.hit", "none" if scope else "bypass")
 
     employee = None
-    if employee_id and hr.is_personal(question):
+    if employee_id and personal:
         employee = hr.get_employee(tenant_id, employee_id)
     chunks = retrieval.search(tenant_id, embedding)
     messages = build_messages(tenant_id, question, chunks, employee)
@@ -92,8 +97,9 @@ def answer_question(tenant_id: str, employee_id: str | None, question: str) -> t
                if doc_id in titles]
     response = {"answer": answer, "sources": sources}
 
-    cache.put_exact(question, response)
-    cache.put_semantic(question, embedding, response)
+    if scope:
+        cache.put_exact(scope, question, response)
+        cache.put_semantic(scope, question, embedding, response)
     return response, "model"
 
 
