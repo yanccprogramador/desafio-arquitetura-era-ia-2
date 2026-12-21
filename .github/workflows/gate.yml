@@ -1,0 +1,38 @@
+name: gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes dos avaliadores
+        run: python3 -m unittest discover -s evals/tests
+      - name: Subir o ambiente
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+      - name: Testes da aplicação
+        run: docker compose run --rm -v "$PWD/app/tests:/srv/tests:ro" app python -m unittest discover -s tests -t .
+      - name: Gate
+        run: |
+          docker compose down -v
+          docker compose up -d --wait
+          python3 evals/gate.py --output evals/reports/ci.json
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-do-gate
+          path: evals/reports/ci.json
+          if-no-files-found: ignore

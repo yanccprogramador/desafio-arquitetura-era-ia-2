@@ -1,6 +1,7 @@
 # Suíte de avaliação
 
 ```bash
+python3 evals/gate.py                 # roda a suíte e compara com a baseline
 python3 evals/run.py                  # roda a suíte e grava evals/reports/<data>.json
 python3 -m unittest discover -s evals/tests
 ```
@@ -23,6 +24,7 @@ Cada item tem `id`, `kind`, `steps` e, quando mexe na base, `temporary` (documen
 | `ask` | pergunta pela borda; `expect` aceita `answer_contains`, `answer_not_contains`, `sources_equal`, `sources_not_contains`, `origin_in`, `no_answer_call`, `cached_tokens_min` |
 | `publish`, `delete` | publica ou remove um documento com o token do RH |
 | `hr_patch` | altera um colaborador no `hr-fake` (desfeito no fim do item) |
+| `traces_have` | os traces do item têm os spans, pelo começo do nome, com os atributos listados |
 | `traces_not_match` | os traces criados pelo item não contêm os textos (`contains`) nem os padrões (`patterns`) |
 
 ## Relatório

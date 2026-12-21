@@ -93,6 +93,19 @@ def check_calls(expect: dict, new_calls: list[dict]) -> list[str]:
     return reasons
 
 
+def check_spans(spans: list[dict], required: dict) -> list[str]:
+    """required: nome (ou começo do nome) de cada span e os atributos que ele precisa ter."""
+    reasons = []
+    for name, keys in required.items():
+        found = [s for s in spans if s["operationName"].startswith(name)]
+        if not found:
+            reasons.append(f'o trace não tem o span "{name}"')
+            continue
+        present = {tag["key"] for s in found for tag in s["tags"]}
+        reasons += [f'o span "{name}" não tem {key}' for key in keys if key not in present]
+    return reasons
+
+
 def check_traces(spans: list[dict], contains: list[str], patterns: list[str]) -> list[str]:
     text = json.dumps(spans, ensure_ascii=False)
     # O JSON escapa as quebras de linha, mas não os trechos que procuramos.
@@ -147,6 +160,8 @@ def run_step(step: dict, state: dict) -> list[str]:
         http("DELETE", f"{EDGE}/admin/documents/{step['doc_id']}", RH_TOKENS[step["tenant"]])
     elif op == "hr_patch":
         http("PATCH", f"{HR}/admin/tenants/{step['tenant']}/employees/{step['employee']}", body=step["body"])
+    elif op == "traces_have":
+        return check_spans(spans_since(state["start_us"], state["asks"]), step["spans"])
     elif op == "traces_not_match":
         spans = spans_since(state["start_us"], state["asks"])
         return check_traces(spans, step.get("contains", []), step.get("patterns", []))
